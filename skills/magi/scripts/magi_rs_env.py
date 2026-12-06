@@ -75,8 +75,9 @@ allowlist with one hole in it.
 These six are the categories this project needs. The POSIX/glibc family is
 LARGER -- ``LC_PAPER``, ``LC_ADDRESS``, ``LC_TELEPHONE`` and others exist -- and
 they are left OUT deliberately: none of them changes how ``magi-rs`` formats
-anything this plugin reads, and an allowlist grows by evidence of a run that
-failed, never by completeness for its own sake."""
+anything this plugin reads, and an allowlist grows by evidence -- a run that
+failed, or a variable ``magi-rs`` documents that it reads -- never by
+completeness for its own sake."""
 
 _MAX_OPERATOR_GIT_CONFIG_ENTRIES = 64
 """How many ``GIT_CONFIG_KEY_<n>``/``GIT_CONFIG_VALUE_<n>`` pairs ``magi-rs``
@@ -97,10 +98,13 @@ _GIT_CONFIG_VARIABLES = (
     for part in ("KEY", "VALUE")
 )
 """The operator's git configuration, which ``magi-rs`` 0.27.0 hands to every git
-call of a review so git applies the operator's excludes. Withheld, a file that
-only those excludes ignore is reviewed and sent to the trio. ENUMERATED, pairs
-included: no other ``GIT_`` variable travels -- ``GIT_DIR`` or
-``GIT_SSH_COMMAND`` would redirect what git touches or runs."""
+call of a review (and to nothing else) so git applies the operator's excludes.
+Withheld, a file that only those excludes ignore is reviewed and sent to the
+trio. These variables can set any git option, ``core.sshCommand`` included;
+they travel because they are the operator's own settings, the ones their own git
+already honours, and ``magi-rs``'s own ``-c`` settings win over them. ENUMERATED,
+pairs included: no other ``GIT_`` variable travels, ``GIT_DIR`` and
+``GIT_SSH_COMMAND`` among them."""
 
 PASSPHRASE_VARIABLE = "MAGI_PASSPHRASE"
 """The one variable ``magi-rs`` reads its passphrase from; injected, never inherited."""
