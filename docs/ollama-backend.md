@@ -36,7 +36,7 @@ python skills/magi/scripts/run_magi.py code-review --ollama --commit <rev>
 ```
 
 The first `--ollama` (or `--ollama-init`) after an install downloads `magi-rs` (pinned at
-v0.26.0) into the plugin's `bin/`, checks its sha256 against `skills/magi/magi-rs.pin.json`,
+v0.27.0) into the plugin's `bin/`, checks its sha256 against `skills/magi/magi-rs.pin.json`,
 and only then runs it. Every later run verifies the digest and `--version` again before executing. When
 the binary cannot be obtained or does not verify, the run stops with one `[FATAL]` line and
 nothing is executed. There is no fallback to another architecture or to an unverified copy.
@@ -158,6 +158,26 @@ tracked `docs/` or `adr/` files. Both folders travel with the project, so write 
 readers, never as process notes. Retrieval is not guaranteed: `magi-rs` brings back the
 eight chunks nearest to each batch, and a decision can fall outside them.
 
+**Tests beside the code (since `magi-rs` 0.27.0).** A changed unit is now reviewed in the same
+batch as the changed tests that exercise it, when they fit. `magi-rs` pairs them without a
+model call, by path, import and the unit's name. Tests the range does not touch, found at the
+conventional test paths of each changed code file, reach the batch as context: at most 3 per
+unit and 12 per batch, ahead of documentation and history. In a diff review the prompt also
+carries short fixed notes, such as where the other half of a pair is reviewed, that no test
+was found, or that the tests hold no assertion. A note states an association, never coverage.
+Before 0.27.0 code and its tests could land in different batches, and the mages then reported
+code as untested when it was not.
+
+The prompt changed, so findings can differ from 0.26 on the same range. A review can also need
+more batches and more tokens: `magi-rs` measured 10.6 % more input tokens on one real range.
+A finding that a batch makes on a file it saw only as context is dropped as `context only`,
+even when another batch reviewed that file. If the batch that
+reviews the file does not complete, a defect only the context batch saw is lost; the banner
+shows `batches: N/M` and the plugin marks the run `degraded`, so it approves no gate. The
+`magi-rs` guide, section "Tests beside the code"
+([`docs/code-review.md`](https://github.com/BolivarTech/magi/blob/v0.27.0/docs/code-review.md)),
+lists every note and limit.
+
 ## 2. Configuration lives in `.magi/magi.toml`
 
 The plugin has no configuration file of its own any more. `.claude/magi-ollama.toml`, repo
@@ -272,7 +292,7 @@ never from an argument. When `magi-rs` reports a missing key, the plugin's messa
 command; it cannot tell which `<NAME>` was missing.
 
 **What memory does in each mode.** `code-review --ollama` uses it: documentation, and earlier
-findings that git confirms, reach the mages as context. In `magi-rs` 0.25.0 and 0.26.0, `design` and
+findings that git confirms, reach the mages as context. In `magi-rs` 0.25.0 to 0.27.0, `design` and
 `analysis` open the database only to read the vault: they store and retrieve no memory, do
 not call the embedder and never report `without_memory` or `without_embedder`. The plugin
 passes the key in those modes only to open the vault, so read that as a documented limit of
@@ -286,7 +306,7 @@ decision models of `magi-rs`. Since 0.26.0 that is `clef:cloud`, with the local 
 fallback and `min_confidence = 0.85` (0.25.0 wrote `clef-flash` and 0.75); with `clef:cloud`,
 a decision state goes to `ollama.com`, secrets masked first. The plugin never triggers a
 decision: it passes the mode explicitly, and `design` and `analysis` store no memory, so the
-contradiction check never runs (measured with 0.26.0: no decision call in the run log). `magi-rs`
+contradiction check never runs (measured with 0.26.0 and 0.27.0: no decision call in the run log). `magi-rs`
 still refuses to load a file without the section. A `.magi/` written by 0.25.0 keeps its
 `clef-flash` and loads unchanged. The `[code_review]` section names `clef:cloud` for the
 false-positive gate, with the local models `clef-flash` and `nimble` as fallbacks, and the
@@ -304,6 +324,12 @@ and should follow a measured run, not a guess.
   side of it, goes to the model in `[code_review]`. With `clef:cloud` that is `ollama.com`,
   and it spends quota there.
 - The documentation and the code of each batch go to the endpoint in `[embedding]`.
+- Since `magi-rs` 0.27.0, test files that the reviewed range does not touch go with the batch
+  as context, when they sit at the conventional test paths of a changed code file (section 1a).
+  They pass the same filter, masking and withholding as any other context. In a file,
+  directory or `--uncommitted` review, a candidate git ignores is never read, tracked or not.
+  Turning memory off would not stop this, because a test is not memory. If your tests hold
+  data that must not reach a hosted trio, keep it out of them or use a local trio.
 
 ## 3. What the child process sees
 
@@ -311,12 +337,21 @@ The child runs with an **allowlisted environment**: `PATH`, `HOME`/`USERPROFILE`
 variables, `SYSTEMROOT`, `COMSPEC`, the locale variables, the proxy variables
 (`HTTP_PROXY`/`HTTPS_PROXY`/`NO_PROXY` and their lowercase forms), the TLS/CA variables
 (`SSL_CERT_FILE`, `SSL_CERT_DIR`, `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`,
-`NODE_EXTRA_CA_CERTS`) and `OLLAMA_HOST`. The one addition is `MAGI_PASSPHRASE`, which the
-plugin sets itself from the project's key (section 2a) and never inherits from your
-environment. Nothing else travels: no `OPENAI_API_KEY` or `MAGI_API_KEY`, no dynamic-linker
-variables. The same command therefore takes the same path whoever launches it. The list is enumerated rather than prefix-matched, and it grows only on
-the evidence of a run that failed. When the child dies or hangs, the error names the
-allowlist as a suspect and lists the parent variables that were withheld, by name only.
+`NODE_EXTRA_CA_CERTS`), `OLLAMA_HOST`, and since 8.1.0 your git configuration variables:
+`XDG_CONFIG_HOME`, `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_SYSTEM`, `GIT_CONFIG_NOSYSTEM`,
+`GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_COUNT` and the pairs `GIT_CONFIG_KEY_0`/`GIT_CONFIG_VALUE_0`
+through `GIT_CONFIG_KEY_63`/`GIT_CONFIG_VALUE_63`. `magi-rs` 0.27.0 hands those to every git call
+of a review, so git honours an excludes file you set through them. Up to 8.0.2 the plugin
+withheld them, and a file only those excludes ignore could be reviewed and sent to the trio.
+`magi-rs` reads at most 64 pairs; a `GIT_CONFIG_COUNT` above that makes its git calls fail.
+The one addition is `MAGI_PASSPHRASE`, which the plugin sets itself from the project's key
+(section 2a) and never inherits from your environment. Nothing else travels: no
+`OPENAI_API_KEY` or `MAGI_API_KEY`, no dynamic-linker variables, no other `GIT_` variable
+(`GIT_DIR` or `GIT_SSH_COMMAND` would change what git touches or runs). The same command
+therefore takes the same path whoever launches it. The list is enumerated rather than
+prefix-matched, and it grows only on evidence: a run that failed, or a variable `magi-rs`
+documents that it reads. When the child dies or hangs, the error names the allowlist as a
+suspect and lists the parent variables that were withheld, by name only.
 
 ## 4. `--timeout` has two effects
 
@@ -328,7 +363,7 @@ derives each mage's per-attempt budget from. The default on this path is **16820
 Claude path's 900. That is the value `magi-rs` 0.21.0 publishes for a headless gate. It
 derives a per-mage ceiling of 2335 s, an operation budget of 1401 s per attempt and a
 700 s per-request clock, confirmed locally on 2026-09-29, again with 0.24.1 on
-2026-10-13, with 0.25.0 on 2026-11-18 and with 0.26.0 on 2026-11-26. Any explicit positive value is
+2026-10-13, with 0.25.0 on 2026-11-18, with 0.26.0 on 2026-11-26 and with 0.27.0 on 2026-12-06. Any explicit positive value is
 honoured. Below 16820 a warning goes to stderr, because a lower wall timeout also cuts the
 reasoning budget of every seat, and the symptom (mages that stop completing) does not look
 like a timeout setting.
@@ -350,7 +385,7 @@ model in that seat, not a longer timeout.
 **Reasoning keys.** `magi-rs` 0.20.0 added four `[magi]` keys: `reasoning`
 (`default`/`disabled`/`enabled`), `reasoning_spelling` (`openai-compat` only), `max_tokens`
 and `reasoning_trace` (opt-in, log only). They are documented in
-[`docs/REASONING-BUDGET.md`](https://github.com/BolivarTech/magi/blob/v0.26.0/docs/REASONING-BUDGET.md)
+[`docs/REASONING-BUDGET.md`](https://github.com/BolivarTech/magi/blob/v0.27.0/docs/REASONING-BUDGET.md)
 in the `magi-rs` repository.
 
 **A `--timeout` that is too high.** A high value is obeyed as given. `magi-rs` flags a

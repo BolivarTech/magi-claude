@@ -61,6 +61,14 @@ exited 0. The procedure, the limits of the key's protection, what `design` and `
 do with memory, and where your data goes are in
 [`docs/ollama-backend.md`](docs/ollama-backend.md).
 
+**New in v8.1.0: `magi-rs` 0.27.0.** `code-review --ollama` now reviews each changed unit
+together with the tests that exercise it, and sends unchanged tests at the usual test paths
+to the mages as context, so tested code is no longer reported as untested. Those tests leave
+your machine like any other context. The plugin now also passes your git configuration
+variables (`GIT_CONFIG_*`, `XDG_CONFIG_HOME`) to `magi-rs`, so a review honours the excludes
+you set through them. Details in [`docs/ollama-backend.md`](docs/ollama-backend.md)
+(sections 1a, 2c and 3).
+
 **New in v8.0.2: `magi-rs` 0.26.0.** The pinned `magi-rs` moves from 0.25.0 to 0.26.0, which
 stops refusing a branch whose edits fall several times inside one function
 (`too_large_for_batch`) and names the units behind a batch that really does not fit. A `.magi/`

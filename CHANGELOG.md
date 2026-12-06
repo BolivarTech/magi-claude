@@ -9,6 +9,29 @@ Install and update through the marketplace: `/plugin marketplace add BolivarTech
 `/plugin install magi@bolivartech-plugins`, then `/plugin marketplace update` to pick up a new
 release.
 
+## [8.1.0] - 2026-12-06
+
+### Changed
+
+- The pinned `magi-rs` moves from 0.26.0 to 0.27.0. `code-review --ollama` now reviews a
+  changed unit in the same batch as the changed tests that exercise it, and sends tests the
+  range does not touch, found at the conventional test paths of each changed code file, to the
+  mages as context. Before, code and its tests could land in different batches and the mages
+  reported tested code as untested. Findings can differ from 0.26 on the same range, a review
+  can use more batches and tokens, and a finding on a file a batch saw only as context is
+  dropped. Read section 2c of `docs/ollama-backend.md` before pointing a review at a hosted
+  trio: those unchanged tests leave your machine too.
+
+### Security
+
+- The `magi-rs` child now inherits your git configuration variables (`XDG_CONFIG_HOME`,
+  `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_SYSTEM`, `GIT_CONFIG_NOSYSTEM`, `GIT_CONFIG_PARAMETERS`,
+  `GIT_CONFIG_COUNT` and the pairs `GIT_CONFIG_KEY_<n>`/`GIT_CONFIG_VALUE_<n>` for n from 0 to 63),
+  enumerated one by one. `magi-rs` 0.27.0 passes them to the git calls of a review so git honours
+  an excludes file set through them; the plugin used to withhold them, so a file, directory or
+  `--uncommitted` review could list a file only those excludes ignore and send it, masked, to the
+  trio. No other `GIT_` variable travels.
+
 ## [8.0.2] - 2026-11-26
 
 ### Changed
