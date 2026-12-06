@@ -100,9 +100,13 @@ _GIT_CONFIG_VARIABLES = (
 """The operator's git configuration, which ``magi-rs`` 0.27.0 hands to every git
 call of a review (and to nothing else) so git applies the operator's excludes.
 Withheld, a file that only those excludes ignore is reviewed and sent to the
-trio. These variables can set any git option, ``core.sshCommand`` included;
-they travel because they are the operator's own settings, the ones their own git
-already honours, and ``magi-rs``'s own ``-c`` settings win over them. ENUMERATED,
+trio. These variables can set any git option; they travel because they are the
+operator's own settings, the ones their own git (and ``~/.gitconfig``, reached
+through ``HOME``) already applies. The options that run commands are pinned by
+``magi-rs`` on every review git call with ``-c`` (``core.fsmonitor``,
+``core.hooksPath``, ``diff.external``, ``core.pager``, ``protocol.allow=never``)
+plus ``--no-textconv``, and git gives ``-c`` precedence over
+``GIT_CONFIG_PARAMETERS`` and the ``GIT_CONFIG_COUNT`` pairs. ENUMERATED,
 pairs included: no other ``GIT_`` variable travels, ``GIT_DIR`` and
 ``GIT_SSH_COMMAND`` among them."""
 
