@@ -1,6 +1,6 @@
 # Author: Julian Bolivar
-# Version: 8.0.0
-# Date: 2026-11-21
+# Version: 8.1.0
+# Date: 2026-12-06
 """Tests for the allowlisted child environment of magi-rs (MS3 Task 1)."""
 
 import os
@@ -172,3 +172,52 @@ def test_windows_path_reaches_the_child_whatever_its_case_in_the_registry():
 
 def test_the_env_test_list_equals_the_vault_closed_list():
     assert _API_KEY_NAMES == VAULT_KEY_NAMES
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "XDG_CONFIG_HOME",
+        "GIT_CONFIG_GLOBAL",
+        "GIT_CONFIG_SYSTEM",
+        "GIT_CONFIG_NOSYSTEM",
+        "GIT_CONFIG_PARAMETERS",
+        "GIT_CONFIG_COUNT",
+    ],
+)
+def test_every_git_config_variable_magi_rs_forwards_to_git_is_inherited(name):
+    # magi-rs 0.27.0 hands these to every git call of a review so git applies the
+    # operator's excludes. Withheld here, a file that only those excludes ignore
+    # is reviewed and sent to the trio -- the 0.26 leak the release closed.
+    built = EnvironmentPolicy.build({name: "value", "PATH": "/usr/bin"})
+    assert built[name] == "value"
+
+
+@pytest.mark.parametrize("index", [0, 1, 63])
+def test_the_git_config_key_value_pairs_up_to_magi_rs_bound_are_inherited(index):
+    parent = {
+        f"GIT_CONFIG_KEY_{index}": "core.excludesFile",
+        f"GIT_CONFIG_VALUE_{index}": "/home/op/ignore",
+        "PATH": "/usr/bin",
+    }
+    built = EnvironmentPolicy.build(parent)
+    assert built[f"GIT_CONFIG_KEY_{index}"] == "core.excludesFile"
+    assert built[f"GIT_CONFIG_VALUE_{index}"] == "/home/op/ignore"
+
+
+def test_the_git_config_pairs_are_enumerated_not_matched_by_prefix():
+    # magi-rs reads at most 64 pairs (MAX_OPERATOR_GIT_CONFIG_ENTRIES); a count
+    # above it fails its git calls, so a 65th pair has no reader. A prefix rule
+    # would also let through spellings git never reads, and the other GIT_
+    # variables -- GIT_DIR and GIT_SSH_COMMAND redirect what git touches or runs.
+    parent = {
+        "GIT_CONFIG_KEY_64": "x",
+        "GIT_CONFIG_VALUE_64": "x",
+        "GIT_CONFIG_KEY_00": "x",
+        "GIT_CONFIG_KEY_A": "x",
+        "GIT_DIR": "/elsewhere/.git",
+        "GIT_SSH_COMMAND": "evil",
+        "GIT_EXEC_PATH": "/tmp",
+        "PATH": "/usr/bin",
+    }
+    assert set(EnvironmentPolicy.build(parent)) == {"PATH"}

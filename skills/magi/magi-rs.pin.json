@@ -1,29 +1,29 @@
 {
-  "version": "0.26.0",
+  "version": "0.27.0",
   "repository": "BolivarTech/magi",
   "assets": {
     "windows-x86_64": {
-      "name": "magi-rs-v0.26.0-windows-x86_64.zip",
-      "archive_sha256": "1de9c47928a4c4b6f6ee058e99b70785376e5f1c1f3e954b616ee832e140d57b",
-      "executable_sha256": "dfb9f9f8b2b54e5a36f53db83536e04db68dd5a87e3e8e5311f23453e75e1ed0",
+      "name": "magi-rs-v0.27.0-windows-x86_64.zip",
+      "archive_sha256": "4a742d5a39babae1575fdc7b0d4e8601bf4fc82ecb74b7003bc19a39859355fd",
+      "executable_sha256": "8b5af06bbf5c200b8e3c62ede56764a1dad169c4d8c8e97d9c837d729b6d2391",
       "archive_kind": "zip"
     },
     "linux-x86_64": {
-      "name": "magi-rs-v0.26.0-linux-x86_64.tar.gz",
-      "archive_sha256": "d487da34f4657ac4c8733770d3a331cce9a54cada09b681335bf67bf63f22e52",
-      "executable_sha256": "74faa5fb9b5eb8240af2a14fa2d67468c0f247834e4524f170c31cbbf96952a4",
+      "name": "magi-rs-v0.27.0-linux-x86_64.tar.gz",
+      "archive_sha256": "23e732f51d7c4673d43f68877987877d310768a4fa2430f47ac74a84ad22e221",
+      "executable_sha256": "7f03221d0bd68e3fce4cc2ff63ed696c7dd0d9c690917fdb42dc1afd7ffefbb7",
       "archive_kind": "tar.gz"
     },
     "linux-aarch64": {
-      "name": "magi-rs-v0.26.0-linux-aarch64-rpi5.tar.gz",
-      "archive_sha256": "ef05dfa37d7c13d072a650ef04001faaa9e442a2eb7443895eda11ff39e5051b",
-      "executable_sha256": "5d18e23b83e97cd06b7f4994c9ce54f9bdc175c396e7e700a9a5d144d8174c08",
+      "name": "magi-rs-v0.27.0-linux-aarch64-rpi5.tar.gz",
+      "archive_sha256": "953f8901adb693b74198cfc0e2f79e3ebb17c4fa2943e996ea7a26d66b5c7e76",
+      "executable_sha256": "0296c96daf3abcd102e9aaeffb717d820fed1edebdaac19025f3a8de2364244d",
       "archive_kind": "tar.gz"
     },
     "macos-universal2": {
-      "name": "magi-rs-v0.26.0-macos-universal2.tar.gz",
-      "archive_sha256": "92065fa6c4682a5fc6e672384a063d4a0802ddcbf72e781af35791c4b000044a",
-      "executable_sha256": "c3facad93582dfc123c83e4d77bf05038c5bf8655b5aebe3be57a8c55e8dab7e",
+      "name": "magi-rs-v0.27.0-macos-universal2.tar.gz",
+      "archive_sha256": "395837f634e17434ecd15696aa90c5175627b661c81f2c94776ed0efdcee27a9",
+      "executable_sha256": "0b6bc8d5e95baef2fdbf8c02d453f66d48db3abfc0a88924220f01ddfd2e4350",
       "archive_kind": "tar.gz"
     }
   }

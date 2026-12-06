@@ -1,6 +1,6 @@
 # Author: Julian Bolivar
-# Version: 8.0.0
-# Date: 2026-11-21
+# Version: 8.1.0
+# Date: 2026-12-06
 """Build the environment handed to the ``magi-rs`` child process.
 
 The environment is built by ALLOWLIST: only what is declared here is inherited,
@@ -75,14 +75,51 @@ allowlist with one hole in it.
 These six are the categories this project needs. The POSIX/glibc family is
 LARGER -- ``LC_PAPER``, ``LC_ADDRESS``, ``LC_TELEPHONE`` and others exist -- and
 they are left OUT deliberately: none of them changes how ``magi-rs`` formats
-anything this plugin reads, and an allowlist grows by evidence of a run that
-failed, never by completeness for its own sake."""
+anything this plugin reads, and an allowlist grows by evidence -- a run that
+failed, or a variable ``magi-rs`` documents that it reads -- never by
+completeness for its own sake."""
+
+_MAX_OPERATOR_GIT_CONFIG_ENTRIES = 64
+"""How many ``GIT_CONFIG_KEY_<n>``/``GIT_CONFIG_VALUE_<n>`` pairs ``magi-rs``
+0.27.0 forwards to git (its ``MAX_OPERATOR_GIT_CONFIG_ENTRIES``). A larger
+``GIT_CONFIG_COUNT`` makes its git calls fail, so a pair past the bound has no
+reader."""
+
+_GIT_CONFIG_VARIABLES = (
+    "XDG_CONFIG_HOME",
+    "GIT_CONFIG_GLOBAL",
+    "GIT_CONFIG_SYSTEM",
+    "GIT_CONFIG_NOSYSTEM",
+    "GIT_CONFIG_PARAMETERS",
+    "GIT_CONFIG_COUNT",
+) + tuple(
+    f"GIT_CONFIG_{part}_{index}"
+    for index in range(_MAX_OPERATOR_GIT_CONFIG_ENTRIES)
+    for part in ("KEY", "VALUE")
+)
+"""The operator's git configuration, which ``magi-rs`` 0.27.0 hands to every git
+call of a review (and to nothing else) so git applies the operator's excludes.
+Withheld, a file that only those excludes ignore is reviewed and sent to the
+trio. These variables can set any git option; they travel because they are the
+operator's own settings, the ones their own git (and ``~/.gitconfig``, reached
+through ``HOME``) already applies. The options that run commands are pinned by
+``magi-rs`` on every review git call with ``-c`` (``core.fsmonitor``,
+``core.hooksPath``, ``diff.external``, ``core.pager``, ``protocol.allow=never``)
+plus ``--no-textconv``, and git gives ``-c`` precedence over
+``GIT_CONFIG_PARAMETERS`` and the ``GIT_CONFIG_COUNT`` pairs. ENUMERATED,
+pairs included: no other ``GIT_`` variable travels, ``GIT_DIR`` and
+``GIT_SSH_COMMAND`` among them."""
 
 PASSPHRASE_VARIABLE = "MAGI_PASSPHRASE"
 """The one variable ``magi-rs`` reads its passphrase from; injected, never inherited."""
 
 ALLOWED_VARIABLES = frozenset(
-    _PLATFORM_VARIABLES + _PROXY_VARIABLES + _CA_VARIABLES + _OLLAMA_VARIABLES + _LOCALE_VARIABLES
+    _PLATFORM_VARIABLES
+    + _PROXY_VARIABLES
+    + _CA_VARIABLES
+    + _OLLAMA_VARIABLES
+    + _LOCALE_VARIABLES
+    + _GIT_CONFIG_VARIABLES
 )
 """The whole allowlist, as one set: what the child may inherit, and nothing else."""
 
