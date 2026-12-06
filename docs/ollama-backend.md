@@ -345,10 +345,15 @@ of a review, so git honours an excludes file you set through them. Up to 8.0.2 t
 withheld them, and so did `magi-rs` 0.26 and earlier: an untracked file only those excludes
 ignore could be reviewed and sent to the trio.
 `magi-rs` reads at most 64 pairs; a `GIT_CONFIG_COUNT` above that makes its git calls fail.
+These variables can set any git option, but they are your own settings, the same ones your
+`~/.gitconfig` already gives git. The options that would run a command are pinned by `magi-rs`
+on every review git call with `-c` (`core.fsmonitor`, `core.hooksPath`, `diff.external`,
+`core.pager`, and `protocol.allow=never`, which cuts every transport) plus `--no-textconv`, and
+git lets a `-c` override both `GIT_CONFIG_PARAMETERS` and the `GIT_CONFIG_COUNT` pairs.
 The one addition is `MAGI_PASSPHRASE`, which the plugin sets itself from the project's key
 (section 2a) and never inherits from your environment. Nothing else travels: no
 `OPENAI_API_KEY` or `MAGI_API_KEY`, no dynamic-linker variables, no other `GIT_` variable
-(`GIT_DIR` or `GIT_SSH_COMMAND` would change what git touches or runs). The same command
+(`GIT_DIR` would change which repository git reads, `GIT_SSH_COMMAND` what it runs). The same command
 therefore takes the same path whoever launches it. The list is enumerated rather than
 prefix-matched, and it grows only on evidence: a run that failed, or a variable `magi-rs`
 documents that it reads. When the child dies or hangs, the error names the allowlist as a
