@@ -342,7 +342,8 @@ variables, `SYSTEMROOT`, `COMSPEC`, the locale variables, the proxy variables
 `GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_COUNT` and the pairs `GIT_CONFIG_KEY_0`/`GIT_CONFIG_VALUE_0`
 through `GIT_CONFIG_KEY_63`/`GIT_CONFIG_VALUE_63`. `magi-rs` 0.27.0 hands those to every git call
 of a review, so git honours an excludes file you set through them. Up to 8.0.2 the plugin
-withheld them, and a file only those excludes ignore could be reviewed and sent to the trio.
+withheld them, and so did `magi-rs` 0.26 and earlier: an untracked file only those excludes
+ignore could be reviewed and sent to the trio.
 `magi-rs` reads at most 64 pairs; a `GIT_CONFIG_COUNT` above that makes its git calls fail.
 The one addition is `MAGI_PASSPHRASE`, which the plugin sets itself from the project's key
 (section 2a) and never inherits from your environment. Nothing else travels: no
