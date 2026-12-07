@@ -35,26 +35,9 @@ magi-audit-postfix/
 # operator deletes both the branch and the directory on 2026-05-29.
 experiments/
 
-# Local developer tooling (SBTDD/graphify/usage-gate helpers from
-# BolivarTech/AI_Tools). Referenced by CLAUDE.local.md but not part of the
-# shipped plugin — each developer instantiates their own copy.
-/scripts/claude_usage.py
-/scripts/sleep_signal.py
-/scripts/graphify_ollama.py
-# lint_plan.py checks an SBTDD plan before it costs a paid gate round;
-# thin_plan.py strips production bodies out of one so Green stays real work.
-# Both read planning/, which is itself dev-local, and no published surface tells
-# a user to run them — so they belong here, not in skills/magi/scripts/.
-/scripts/lint_plan.py
-/scripts/thin_plan.py
-# Release tooling: network-bound (excluded from make verify) and for the maintainer,
-# not the user. Its smoke test imports it, so that test is dev-local too: a fresh
-# checkout without scripts/ simply never collects tests/test_release_tooling.py.
-#
-# NOTE: the v5 migration validator is NOT here. Every fail-closed v4 error, the README,
-# the skill and docs/ollama-backend.md tell the USER to run it, so it is product and
-# ships: skills/magi/scripts/validate_magi_toml.py (tests/test_validate_magi_toml.py).
-/scripts/verify_fallback_tags.py
+# Local developer tooling, not part of the shipped plugin. The release-tooling
+# test imports from it, so a checkout without scripts/ never collects that test.
+/scripts/
 /tests/test_release_tooling.py
 
 # Review-gate artifacts: bundles handed to MAGI (spec + plan + standards) and
