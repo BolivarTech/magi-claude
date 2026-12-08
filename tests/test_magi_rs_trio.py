@@ -1,6 +1,6 @@
 # Author: Julian Bolivar
-# Version: 8.1.0
-# Date: 2026-12-06
+# Version: 8.1.1
+# Date: 2026-12-08
 """Tests for MagiRsTrio, the second TrioExecutor (MS3 Task 3).
 
 Every child process is faked: nothing here launches a binary, reaches the
