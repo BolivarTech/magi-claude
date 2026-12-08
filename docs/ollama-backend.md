@@ -134,7 +134,7 @@ Ollama daemon, cloud models included. A model the daemon reports no window for c
 tokens, and the report lists those models in `magi_rs.code_review.unmeasured_models`. One such model
 anywhere in the pool caps every batch near 16 000 tokens, however large the other windows are. Which
 models go unmeasured depends on the daemon. A retired model reports none: `mistral-large-3:675b-cloud`,
-which `magi-rs init` wrote as a fallback until 0.27.1, was retired on November 9, 2026. If the report
+which `magi-rs init` wrote as a fallback through 0.27.0, was retired on November 9, 2026. If the report
 lists a retired fallback, replace it in `.magi/magi.toml` (0.27.1 and later write
 `mistral-large-4:cloud` in its place).
 
