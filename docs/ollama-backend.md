@@ -36,7 +36,7 @@ python skills/magi/scripts/run_magi.py code-review --ollama --commit <rev>
 ```
 
 The first `--ollama` (or `--ollama-init`) after an install downloads `magi-rs` (pinned at
-v0.27.0) into the plugin's `bin/`, checks its sha256 against `skills/magi/magi-rs.pin.json`,
+v0.27.2) into the plugin's `bin/`, checks its sha256 against `skills/magi/magi-rs.pin.json`,
 and only then runs it. Every later run verifies the digest and `--version` again before executing. When
 the binary cannot be obtained or does not verify, the run stops with one `[FATAL]` line and
 nothing is executed. There is no fallback to another architecture or to an unverified copy.
@@ -134,8 +134,15 @@ Ollama daemon, cloud models included. A model the daemon reports no window for c
 tokens, and the report lists those models in `magi_rs.code_review.unmeasured_models`. One such model
 anywhere in the pool caps every batch near 16 000 tokens, however large the other windows are. Which
 models go unmeasured depends on the daemon. A retired model reports none: `mistral-large-3:675b-cloud`,
-one of the fallbacks `magi-rs init` writes, was retired on November 9, 2026. If the report lists a
-retired fallback, replace it in `.magi/magi.toml`.
+which `magi-rs init` wrote as a fallback until 0.27.1, was retired on November 9, 2026. If the report
+lists a retired fallback, replace it in `.magi/magi.toml` (0.27.1 and later write
+`mistral-large-4:cloud` in its place).
+
+Before `magi-rs` 0.27.2, a `.magi/` workspace measured its fallbacks only when rotation reached one,
+and the review never read those measurements: every fallback counted as unmeasured and batches were
+capped near 16 000 tokens whenever the pool declared any. Since 0.27.2 a review measures every
+fallback at startup, together with the trio, and waits up to 12 s for each window probe. A model the
+probe misses takes the window last recorded for it.
 
 Before `magi-rs` 0.26.0, a containing unit with several hunks inside it was counted once per
 hunk, so a branch with many edits to one function could be refused with `too_large_for_batch`
@@ -292,7 +299,7 @@ never from an argument. When `magi-rs` reports a missing key, the plugin's messa
 command; it cannot tell which `<NAME>` was missing.
 
 **What memory does in each mode.** `code-review --ollama` uses it: documentation, and earlier
-findings that git confirms, reach the mages as context. In `magi-rs` 0.25.0 to 0.27.0, `design` and
+findings that git confirms, reach the mages as context. In `magi-rs` 0.25.0 to 0.27.2, `design` and
 `analysis` open the database only to read the vault: they store and retrieve no memory, do
 not call the embedder and never report `without_memory` or `without_embedder`. The plugin
 passes the key in those modes only to open the vault, so read that as a documented limit of
@@ -369,7 +376,7 @@ derives each mage's per-attempt budget from. The default on this path is **16820
 Claude path's 900. That is the value `magi-rs` 0.21.0 publishes for a headless gate. It
 derives a per-mage ceiling of 2335 s, an operation budget of 1401 s per attempt and a
 700 s per-request clock, confirmed locally on 2026-09-29, again with 0.24.1 on
-2026-10-13, with 0.25.0 on 2026-11-18, with 0.26.0 on 2026-11-26 and with 0.27.0 on 2026-12-06. Any explicit positive value is
+2026-10-13, with 0.25.0 on 2026-11-18, with 0.26.0 on 2026-11-26, with 0.27.0 on 2026-12-06 and with 0.27.2 on 2026-12-08. Any explicit positive value is
 honoured. Below 16820 a warning goes to stderr, because a lower wall timeout also cuts the
 reasoning budget of every seat, and the symptom (mages that stop completing) does not look
 like a timeout setting.
@@ -500,7 +507,7 @@ a different mode and are not comparable.
 | `[FATAL]` naming the embedder endpoint | `code-review --ollama` could not connect to the `[embedding]` endpoint. Start it, or fix `base_url` in `.magi/magi.toml` (section 1a). |
 | `[FATAL] embedder ... did not answer within 30 s` | The embedder did not answer in time, while connecting or after. Ollama unloads an idle model after 5 minutes and the next request waits for the load (20 s measured on a 4 GB GPU); run the review again, or keep the model loaded. |
 | `ERROR:` naming `--timeout` on a `code-review --ollama` | `magi-rs` refused the total as too small for the batches before spending anything. Pass a larger `--timeout` (section 1a). |
-| `ERROR:` with `does not fit in one batch` on a `code-review --ollama` | A changed unit is larger than one batch. Batches are capped near 16 000 tokens when any model in the pool has no measured window (`magi_rs.code_review.unmeasured_models`). Replace a retired fallback, or review a smaller commit or range, or the file as a path (section 1a). |
+| `ERROR:` with `does not fit in one batch` on a `code-review --ollama` | A changed unit is larger than one batch. Batches are capped near 16 000 tokens when any model in the pool has no measured window (`magi_rs.code_review.unmeasured_models`); before `magi-rs` 0.27.2 that held whenever the pool declared fallbacks. Replace a retired fallback, or review a smaller commit or range, or the file as a path (section 1a). |
 | `degraded: true` with `without_embedder` | The embedder failed during the review. The report is written but approves no gate; fix the embedder and run again. |
 
 ## 8. References
