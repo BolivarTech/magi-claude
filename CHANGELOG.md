@@ -9,6 +9,30 @@ Install and update through the marketplace: `/plugin marketplace add BolivarTech
 `/plugin install magi@bolivartech-plugins`, then `/plugin marketplace update` to pick up a new
 release.
 
+## [8.1.1] - 2026-12-08
+
+### Security
+
+- The pinned `magi-rs` moves from 0.27.0 to 0.27.2, which updates `serde_json` to 1.0.157 and
+  closes RUSTSEC-2026-0649 (a `RawValue` read from a map skipped JSON validation) and
+  RUSTSEC-2026-0650 (parsing a `Value` from untrusted input could overflow the stack).
+
+### Fixed
+
+- `code-review --ollama` no longer caps its batches near 16 000 tokens when `.magi/magi.toml`
+  declares fallbacks. Up to 0.27.1, a `.magi/` workspace measured a fallback's context window
+  only when rotation reached it, so a review counted every fallback as an unmeasured
+  32 768-token window and took half of that as its batch limit. `magi-rs` 0.27.2 measures every
+  fallback when a review starts, together with the trio, and waits up to 12 s for each window
+  probe instead of 5. A model the probe misses takes the window last recorded for it.
+
+### Changed
+
+- `--ollama-init` now writes `mistral-large-4:cloud` (lineage `mistral`) as the fourth fallback,
+  where `magi-rs` 0.27.0 wrote the retired `mistral-large-3:675b-cloud`. Run
+  `ollama pull mistral-large-4:cloud` once before relying on it. An existing `.magi/` keeps the
+  pool it declares and loads with 0.27.2 unchanged.
+
 ## [8.1.0] - 2026-12-06
 
 ### Changed

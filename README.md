@@ -61,6 +61,14 @@ exited 0. The procedure, the limits of the key's protection, what `design` and `
 do with memory, and where your data goes are in
 [`docs/ollama-backend.md`](docs/ollama-backend.md).
 
+**New in v8.1.1: `magi-rs` 0.27.2.** This update closes two `serde_json` advisories
+(RUSTSEC-2026-0649 and RUSTSEC-2026-0650) and lifts a cap: `code-review --ollama`
+used to limit every batch to about 16 000 tokens whenever the pool declared fallbacks, because
+none of them got measured at startup. `magi-rs` now measures every fallback before a review, so
+batches follow the real windows. `magi-rs init`, and with it `--ollama-init`, now writes
+`mistral-large-4:cloud` instead of the retired `mistral-large-3:675b-cloud`. An existing
+`.magi/` keeps working unchanged.
+
 **New in v8.1.0: `magi-rs` 0.27.0.** `code-review --ollama` now reviews each changed unit
 together with the tests that exercise it, and sends unchanged tests at the usual test paths
 to the mages as context, so tested code is no longer reported as untested. Those tests leave
