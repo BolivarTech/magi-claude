@@ -49,6 +49,8 @@ from trio_executor import TrioExecutor
 __all__ = [
     "HISTORY_WARNING_MARKER",
     "HISTORY_WINDOW_SECONDS",
+    "CONTEXT_FLAG",
+    "SUPPRESS_FLAG",
     "TIMEOUT_REJECTION_MARKER",
     "MagiRsCodeReview",
     "build_review_argv",
@@ -81,6 +83,9 @@ _ENVIRONMENT_REVIEW_ERRORS = frozenset({"git", "io"})
 the input or its size and carries no hint."""
 
 _SUBCOMMAND = "code-review"
+CONTEXT_FLAG = "--context"
+SUPPRESS_FLAG = "--suppress"
+"""magi-rs 0.28.0 rules-file flags; the plugin's own flags carry the same names."""
 _TRIO_NODE = "magi-rs code-review · 3 mages"
 _STREAM_CHUNK_BYTES = 65536
 _TIMEOUT_REJECTED_MESSAGE = (
@@ -90,7 +95,13 @@ _TIMEOUT_REJECTED_MESSAGE = (
 
 
 def build_review_argv(
-    executable: str, workdir: str, target: ReviewTarget, timeout: int
+    executable: str,
+    workdir: str,
+    target: ReviewTarget,
+    timeout: int,
+    *,
+    context_file: str | None = None,
+    suppress_file: str | None = None,
 ) -> list[str]:
     """Build the ``magi-rs code-review`` command line.
 
@@ -99,15 +110,25 @@ def build_review_argv(
         workdir: Project root, passed as ``-w``.
         target: The validated review target; its argv fragment is appended as is.
         timeout: Wall-clock ceiling in seconds, passed to magi-rs as the review total.
+        context_file: ``--context`` value, passed as is, or None to omit the flag.
+        suppress_file: ``--suppress`` value, passed as is, or None to omit the flag.
 
     Returns:
         The argv. Never ``--no-memory`` and never the key (it travels in the
-        environment, REQ-10).
+        environment, REQ-10). magi-rs checks the rules files itself (inside the
+        workspace, not ignored, within its size limits) and refuses a bad one with
+        exit 2 before any model is called.
     """
+    rules: list[str] = []
+    if context_file is not None:
+        rules += [CONTEXT_FLAG, context_file]
+    if suppress_file is not None:
+        rules += [SUPPRESS_FLAG, suppress_file]
     return [
         executable,
         _SUBCOMMAND,
         *target.argv,
+        *rules,
         "--output-format",
         "json",
         "--structured-verdicts",
@@ -165,6 +186,8 @@ class MagiRsCodeReview(TrioExecutor):
         pin: Pin,
         key_store: KeyStore | None = None,
         probe: EmbedderProbe | None = None,
+        context_file: str | None = None,
+        suppress_file: str | None = None,
     ) -> None:
         """Bind the executor to one project, one target and one invocation.
 
@@ -178,6 +201,8 @@ class MagiRsCodeReview(TrioExecutor):
                 :func:`default_key_store`.
             probe: The embedder probe; None selects the production
                 :class:`EmbedderProbe`.
+            context_file: ``--context`` for magi-rs, or None.
+            suppress_file: ``--suppress`` for magi-rs, or None.
         """
         self._workdir = workdir
         self._target = target
@@ -186,6 +211,8 @@ class MagiRsCodeReview(TrioExecutor):
         self._pin = pin
         self._key_store = key_store if key_store is not None else default_key_store()
         self._probe = probe if probe is not None else EmbedderProbe()
+        self._context_file = context_file
+        self._suppress_file = suppress_file
         #: The key the last preflight loaded; injected into the child, never logged.
         self._key: MagiKey | None = None
         self._executable: str | None = None
@@ -257,7 +284,14 @@ class MagiRsCodeReview(TrioExecutor):
         # probe is NOT repeated -- it ran in preflight() and costs a network request.
         self._executable = verified_executable(BinaryBootstrap(self._pin, self._bin_dir))
         self._key = ProjectPreflight.require_ready(self._workdir, self._key_store)
-        argv = build_review_argv(self._executable, self._workdir, self._target, self._timeout)
+        argv = build_review_argv(
+            self._executable,
+            self._workdir,
+            self._target,
+            self._timeout,
+            context_file=self._context_file,
+            suppress_file=self._suppress_file,
+        )
         stdout, stderr, overran = await self._launch(argv, on_state, output_dir)
         text = stdout.decode("utf-8", errors="replace")
         if overran:
