@@ -1739,6 +1739,8 @@ def _rules_banner_lines(review: Mapping[str, Any]) -> list[str]:
     reported_by = review.get("suppressed_reported_by")
     if isinstance(reported_by, dict):
         for mage, count in reported_by.items():
+            if not isinstance(count, int) or isinstance(count, bool) or count <= 0:
+                continue  # a zero (or malformed) count is not a warning
             lines.append(
                 f"{mage} reported {count} suppressed findings despite the suppression list"
             )
