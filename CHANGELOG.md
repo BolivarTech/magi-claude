@@ -9,6 +9,19 @@ Install and update through the marketplace: `/plugin marketplace add BolivarTech
 `/plugin install magi@bolivartech-plugins`, then `/plugin marketplace update` to pick up a new
 release.
 
+## [8.2.1] - 2026-12-15
+
+### Changed
+
+- The skill now passes `--context` and `--suppress` to `code-review --ollama` on its own whenever
+  a review needs them, and stops only when the user says so. Before, it used them only when asked.
+  From the second round on it keeps a context file with what earlier rounds closed, and it
+  suppresses a finding only after checking it against the code and finding it false or already
+  settled. Each suppression says why. A finding nobody checked, or a valid one still open, stays
+  in the main list: suppression is never a way to get a review to pass. The skill tells the user
+  which files it passed and relays the banner's rules-file lines verbatim. The scripts did not
+  change.
+
 ## [8.2.0] - 2026-12-14
 
 ### Added
