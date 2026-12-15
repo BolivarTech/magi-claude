@@ -19,13 +19,13 @@ _SHIPPED_PIN = os.path.join(
 
 
 def test_the_shipped_pin_file_loads_and_names_the_pinned_version():
-    assert Pin.load(_SHIPPED_PIN).version == "0.27.2"
+    assert Pin.load(_SHIPPED_PIN).version == "0.28.0"
 
 
-def test_the_shipped_pin_targets_magi_rs_0_27_2_on_the_four_platforms():
-    # v8.1.1: the pin moved from 0.27.0; linux-x86_64-compat stays out on purpose.
+def test_the_shipped_pin_targets_magi_rs_0_28_0_on_the_four_platforms():
+    # v8.2.0: the pin moved from 0.27.2; linux-x86_64-compat stays out on purpose.
     pin = Pin.load(_SHIPPED_PIN)
-    assert pin.version == "0.27.2"
+    assert pin.version == "0.28.0"
     assert sorted(pin.assets) == [
         "linux-aarch64",
         "linux-x86_64",
@@ -33,7 +33,7 @@ def test_the_shipped_pin_targets_magi_rs_0_27_2_on_the_four_platforms():
         "windows-x86_64",
     ]
     for asset in pin.assets.values():
-        assert asset.name.startswith("magi-rs-v0.27.2-")
+        assert asset.name.startswith("magi-rs-v0.28.0-")
 
 
 @pytest.mark.parametrize("field", ["archive_sha256", "executable_sha256"])
