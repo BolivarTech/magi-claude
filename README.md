@@ -61,6 +61,15 @@ exited 0. The procedure, the limits of the key's protection, what `design` and `
 do with memory, and where your data goes are in
 [`docs/ollama-backend.md`](docs/ollama-backend.md).
 
+**New in v8.2.0: `magi-rs` 0.28.0, and reviews that remember what earlier rounds settled.**
+`code-review --ollama` takes two new optional files. `--context <file>` is free Markdown with the
+decisions you ratified and the false positives you dismissed; it goes to the mages with every
+batch. `--suppress <file>` is a TOML list of findings to keep out of the main list. Suppressed
+findings are still reported, apart, with their reason, and the banner says when a mage reports
+one anyway or when a rules file belongs to the change under review. Both files must be inside the
+project and not ignored by git. The false-positive gate also stops asking a model after three
+server failures in a row. Details in [`docs/ollama-backend.md`](docs/ollama-backend.md), section 1a.
+
 **New in v8.1.1: `magi-rs` 0.27.2.** This update closes two `serde_json` advisories
 (RUSTSEC-2026-0649 and RUSTSEC-2026-0650) and lifts a cap: `code-review --ollama`
 used to limit every batch to about 16 000 tokens whenever the pool declared fallbacks, because
@@ -269,6 +278,7 @@ python skills/magi/scripts/run_magi.py <mode> <file_or_text> [--model opus] [--t
 | `--ollama-rotate-key` | — | Replace an exposed key, the database and the vault; asks `y/N` in a terminal, needs `--yes` without one |
 | `--yes` | off | Authorises `--ollama-rotate-key` without a terminal prompt |
 | `--commit`, `--from`/`--to`, `--base`/`--head`, `--uncommitted` | `--base main --head HEAD` | Targets of `code-review --ollama`; pick one, or pass a path as the input |
+| `--context`, `--suppress` | — | `code-review --ollama` only: a Markdown file of round context and a TOML file of findings to suppress, passed to `magi-rs` (overrides `[code_review]` in `.magi/magi.toml`) |
 | `--timeout` | `900` / `16820` | Per-agent timeout in seconds (`900` on the Claude path; `16820` with `--ollama`, where it also sets each mage's per-attempt budget; for `code-review --ollama` it is the total for the review, see `docs/ollama-backend.md` section 1a) |
 | `--output-dir` | auto | Directory for agent outputs (default: temp dir) |
 | `-o`, `--out` | — | Redirect the human-readable verdict report to a file (suppressing it on stdout); on a write failure it warns and falls back to stdout so the verdict is never lost |

@@ -88,6 +88,11 @@ declared in the project's `.magi/magi.toml`, one model per mage:
   `--base main --head HEAD`. A `.md` given as the input is reviewed as a file, never read
   as instructions. It needs the embedder from `[embedding]` in `.magi/magi.toml` to answer
   and stops with `[FATAL]` otherwise. `design` and `analysis` keep taking a file or text.
+- `code-review --ollama` also accepts `--context <file>` (Markdown with what earlier rounds
+  ratified or dismissed) and `--suppress <file>` (TOML list of findings to keep out of the
+  main list). Pass them only when the user names or asks for them; never write a suppression
+  file on your own to make a review pass. Relay the banner's `suppressed`, `unused
+  suppressions`, `verdict may rest on suppressed findings` and `rules files ...` lines verbatim.
 - Run `python skills/magi/scripts/run_magi.py --ollama-init` once per project, from
   the project root: it generates the project's key in `.magi/.secret/magi.key` (plain text,
   next to the database) and calls `magi-rs init` with it. It exits 1 with `[FATAL]` when it
