@@ -26,7 +26,7 @@ release.
   rest on suppressed findings: <mage> (<verdict>)`, and the rules files that are part of the
   reviewed change or have uncommitted changes. It also prints `gate dropped: <model> (<n> server
   failures: <causes>)` for a gate model `magi-rs` stopped asking. Each line appears only when its key
-  carries something, so a review without rules files prints the same banner as before. The
+  carries something, so a review whose new keys are all empty prints the same banner as before. The
   report keeps the full lists in `magi_rs.code_review`, copied verbatim as before.
 
 ### Changed
