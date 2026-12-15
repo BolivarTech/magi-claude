@@ -1679,9 +1679,10 @@ def format_review_banner(result: CodeReviewResult) -> list[str]:
 
     Returns:
         Banner lines: batches, discarded, filtered by the gate, judged fraction,
-        skipped, masked; plus ``gate stopped``/``gate causes`` (verbatim, never
-        interpreted) and ``without_memory``/``without_embedder`` only when they
-        appear.
+        skipped, masked; plus ``gate stopped``/``gate causes`` (as sent, never
+        interpreted), ``without_memory``/``without_embedder`` and the magi-rs 0.28.0
+        rules-file lines only when they appear. Every line is collapsed onto one line,
+        so a value holding a line break cannot open a line of its own.
     """
     review = result.code_review
     lines = [

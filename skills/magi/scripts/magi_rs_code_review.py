@@ -84,8 +84,11 @@ the input or its size and carries no hint."""
 
 _SUBCOMMAND = "code-review"
 CONTEXT_FLAG = "--context"
+"""magi-rs 0.28.0's round-context flag. Defined here, beside the argv it builds, because
+``run_magi`` names its own flag with this constant: the plugin flag and the one it forwards
+cannot drift apart."""
 SUPPRESS_FLAG = "--suppress"
-"""magi-rs 0.28.0 rules-file flags; the plugin's own flags carry the same names."""
+"""magi-rs 0.28.0's suppression-file flag; same single source as :data:`CONTEXT_FLAG`."""
 _TRIO_NODE = "magi-rs code-review · 3 mages"
 _STREAM_CHUNK_BYTES = 65536
 _TIMEOUT_REJECTED_MESSAGE = (
