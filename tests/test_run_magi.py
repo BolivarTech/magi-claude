@@ -6480,6 +6480,20 @@ def test_a_suppress_file_with_nothing_suppressed_still_shows_both_counts():
     assert "|  suppressed: 0" in lines and "|  unused suppressions: 0" in lines
 
 
+def test_malformed_or_zero_rules_entries_add_no_banner_line():
+    # Loop 1: a mage counted 0 is not a warning; a non-dict entry is skipped, never rendered.
+    result = CodeReviewResult.from_json(
+        _cr_payload(
+            gate_dropped=["clef-flash"],
+            suppressed_reported_by={"melchior": 0, "caspar": "2"},
+            verdict_may_rest_on_suppressed=["caspar"],
+        ).decode("utf-8")
+    )
+    lines = " | ".join(format_review_banner(result))
+    assert not any(label in lines for label in _RULES_LABELS)
+    assert "verdict may rest" not in lines
+
+
 def test_a_line_break_in_a_reported_name_cannot_open_a_banner_line():
     result = CodeReviewResult.from_json(
         _cr_payload(
