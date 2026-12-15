@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Author: Julian Bolivar
-# Version: 8.0.2
-# Date: 2026-11-26
+# Version: 8.2.0
+# Date: 2026-12-14
 """MAGI Orchestrator — async Python replacement for run_magi.sh.
 
 Launches Melchior, Balthasar, and Caspar in parallel using asyncio,
@@ -63,7 +63,7 @@ from bundle_segmenter import (  # noqa: E402
     SegmentTooLargeError,
     mentions,
 )
-from magi_rs_code_review import MagiRsCodeReview  # noqa: E402
+from magi_rs_code_review import CONTEXT_FLAG, SUPPRESS_FLAG, MagiRsCodeReview  # noqa: E402
 from magi_rs_result import CodeReviewResult, ConsultResult, describe_reasoning  # noqa: E402
 from magi_rs_trio import (  # noqa: E402
     DEFAULT_OLLAMA_TIMEOUT_SECONDS,
@@ -422,6 +422,25 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="With code-review --ollama: review staged, unstaged and untracked changes.",
     )
     parser.add_argument(
+        CONTEXT_FLAG,
+        metavar="FILE",
+        help=(
+            "With code-review --ollama: a Markdown file of round context (ratified decisions, "
+            "known false positives) sent to the mages with every batch; overrides "
+            "[code_review].context_file. Must be a file inside the project that .gitignore "
+            "does not exclude."
+        ),
+    )
+    parser.add_argument(
+        SUPPRESS_FLAG,
+        metavar="FILE",
+        help=(
+            "With code-review --ollama: a TOML file of findings to keep out of the main list "
+            "(listed under suppressed in the report); overrides [code_review].suppress_file. "
+            "Same path rules as --context."
+        ),
+    )
+    parser.add_argument(
         "--no-enrich",
         dest="enrich",
         action="store_false",
@@ -519,6 +538,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             ("--to", args.to is not None),
             ("--head", args.head is not None),
             ("--uncommitted", args.uncommitted),
+            (CONTEXT_FLAG, args.context is not None),
+            (SUPPRESS_FLAG, args.suppress is not None),
         )
         if given
     ]
@@ -954,12 +975,19 @@ def _resolve_review_target(args: argparse.Namespace) -> ReviewTarget:
     )
 
 
-def _select_review_executor(target: ReviewTarget, timeout: int) -> MagiRsCodeReview:
+def _select_review_executor(
+    target: ReviewTarget,
+    timeout: int,
+    context_file: str | None = None,
+    suppress_file: str | None = None,
+) -> MagiRsCodeReview:
     """Build the native ``code-review`` executor bound to the resolved timeout.
 
     Args:
         target: The validated review target.
         timeout: The wall-clock ceiling already resolved (and reported) for this run.
+        context_file: ``--context``, forwarded to magi-rs as is, or None.
+        suppress_file: ``--suppress``, forwarded to magi-rs as is, or None.
 
     Returns:
         A :class:`MagiRsCodeReview` for the current working directory, whose
@@ -970,7 +998,15 @@ def _select_review_executor(target: ReviewTarget, timeout: int) -> MagiRsCodeRev
         PinFormatError: The shipped pin does not parse.
     """
     pin, directory = plugin_binary_location()
-    return MagiRsCodeReview(os.getcwd(), target, timeout, bin_dir=directory, pin=pin)
+    return MagiRsCodeReview(
+        os.getcwd(),
+        target,
+        timeout,
+        bin_dir=directory,
+        pin=pin,
+        context_file=context_file,
+        suppress_file=suppress_file,
+    )
 
 
 # --- MS4b: segmentation of a bundle that does not fit the consult ceiling ----------------
@@ -1643,9 +1679,10 @@ def format_review_banner(result: CodeReviewResult) -> list[str]:
 
     Returns:
         Banner lines: batches, discarded, filtered by the gate, judged fraction,
-        skipped, masked; plus ``gate stopped``/``gate causes`` (verbatim, never
-        interpreted) and ``without_memory``/``without_embedder`` only when they
-        appear.
+        skipped, masked; plus ``gate stopped``/``gate causes`` (as sent, never
+        interpreted), ``without_memory``/``without_embedder`` and the magi-rs 0.28.0
+        rules-file lines only when they appear. Every line is collapsed onto one line,
+        so a value holding a line break cannot open a line of its own.
     """
     review = result.code_review
     lines = [
@@ -1662,7 +1699,66 @@ def format_review_banner(result: CodeReviewResult) -> list[str]:
     for flag in ("without_memory", "without_embedder"):
         if review.get(flag) is True:
             lines.append(flag)
-    return [f"{_REVIEW_BANNER_PREFIX}{line}" for line in lines]
+    lines.extend(_rules_banner_lines(review))
+    return [f"{_REVIEW_BANNER_PREFIX}{one_line(line)}" for line in lines]
+
+
+def _list_of(value: Any) -> list[Any]:
+    """``value`` when it is a list, else an empty list (a key magi-rs did not send)."""
+    return value if isinstance(value, list) else []
+
+
+def _rules_banner_lines(review: Mapping[str, Any]) -> list[str]:
+    """Render the magi-rs 0.28.0 gate-drop and rules-file keys of a review.
+
+    Every line appears only when its key carries something, so a review without
+    rules files (or from a magi-rs older than 0.28.0) renders as before. The
+    texts follow magi-rs's own report.
+
+    Args:
+        review: The ``code_review`` object.
+
+    Returns:
+        Banner lines without the prefix; the caller collapses each onto one line.
+
+    Complexity: O(n) in the entries of the lists it reads.
+    """
+    lines: list[str] = []
+    for dropped in _list_of(review.get("gate_dropped")):
+        if isinstance(dropped, dict):
+            causes = _list_of(dropped.get("causes"))
+            lines.append(
+                f"gate dropped: {dropped.get('model')} ({len(causes)} server failures: "
+                f"{', '.join(str(cause) for cause in causes)})"
+            )
+    for key, label in (("context_file", "context file"), ("suppress_file", "suppress file")):
+        if review.get(key) is not None:
+            lines.append(f"{label}: {review.get(key)}")
+    if review.get("suppress_file") is not None:
+        lines.append(f"suppressed: {len(_list_of(review.get('suppressed')))}")
+        lines.append(f"unused suppressions: {len(_list_of(review.get('suppressions_unused')))}")
+    reported_by = review.get("suppressed_reported_by")
+    if isinstance(reported_by, dict):
+        for mage, count in reported_by.items():
+            if not isinstance(count, int) or isinstance(count, bool) or count <= 0:
+                continue  # a zero (or malformed) count is not a warning
+            lines.append(
+                f"{mage} reported {count} suppressed findings despite the suppression list"
+            )
+    for doubt in _list_of(review.get("verdict_may_rest_on_suppressed")):
+        if isinstance(doubt, dict):
+            lines.append(
+                f"verdict may rest on suppressed findings: {doubt.get('mage')} "
+                f"({doubt.get('verdict')})"
+            )
+    for key, label in (
+        ("rules_files_in_change", "rules files in the change"),
+        ("rules_files_uncommitted", "rules files uncommitted"),
+    ):
+        paths = _list_of(review.get(key))
+        if paths:
+            lines.append(f"{label}: {', '.join(str(path) for path in paths)}")
+    return lines
 
 
 def code_review_report_blocks(result: CodeReviewResult) -> dict[str, Any]:
@@ -2606,7 +2702,9 @@ def main() -> None:
             print(f"[!] WARNING: {timeout_warning}", file=sys.stderr)
         try:
             executor = (
-                _select_review_executor(review_target, resolved_timeout)
+                _select_review_executor(
+                    review_target, resolved_timeout, args.context, args.suppress
+                )
                 if review_target is not None
                 else _select_executor(args, resolved_timeout)
             )

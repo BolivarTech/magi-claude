@@ -9,6 +9,34 @@ Install and update through the marketplace: `/plugin marketplace add BolivarTech
 `/plugin install magi@bolivartech-plugins`, then `/plugin marketplace update` to pick up a new
 release.
 
+## [8.2.0] - 2026-12-14
+
+### Added
+
+- `code-review --ollama` takes `--context <file>` and `--suppress <file>`, the round-context and
+  suppression files of `magi-rs` 0.28.0. The context file is free Markdown (at most 8 192 bytes)
+  with what earlier rounds ratified or dismissed, sent to the mages with every batch. The
+  suppression file is TOML, one `[[suppress]]` entry per finding to keep out of the main list.
+  The plugin passes both paths through as given, and they override `context_file` and
+  `suppress_file` in `[code_review]` of `.magi/magi.toml` for that run. `magi-rs` checks them:
+  each must be a file inside the project that `.gitignore` does not exclude, and a refused one
+  stops the run before any model is called. Both flags are refused outside `code-review --ollama`.
+- The review banner prints what the rules files did: the files in use, `suppressed: N`,
+  `unused suppressions: N`, each mage that reported a suppressed finding anyway, `verdict may
+  rest on suppressed findings: <mage> (<verdict>)`, and the rules files that are part of the
+  reviewed change or have uncommitted changes. It also prints `gate dropped: <model> (<n> server
+  failures: <causes>)` for a gate model `magi-rs` stopped asking. Each line appears only when its key
+  carries something, so a review whose new keys are all empty prints the same banner as before. The
+  report keeps the full lists in `magi_rs.code_review`, copied verbatim as before.
+
+### Changed
+
+- The pinned `magi-rs` moves from 0.27.2 to 0.28.0. Its false-positive gate stops asking a model
+  after three server failures in a row (HTTP 5xx, a failed connection or a timed-out call) and lets
+  the next model in the chain decide, so a gate model that cannot load costs about three failures
+  per review instead of one per finding. The `code_review` JSON only gains keys. `--ollama-init`
+  writes `context_file` and `suppress_file` commented out. An existing `.magi/` loads unchanged.
+
 ## [8.1.1] - 2026-12-08
 
 ### Security

@@ -33,10 +33,13 @@ python skills/magi/scripts/run_magi.py design <file_or_text> --ollama --timeout 
 # code-review takes a path or a git revision, never a prompt
 python skills/magi/scripts/run_magi.py code-review --ollama
 python skills/magi/scripts/run_magi.py code-review --ollama --commit <rev>
+
+# code-review can carry what earlier rounds settled (magi-rs 0.28.0)
+python skills/magi/scripts/run_magi.py code-review --ollama --context review/round.md --suppress review/suppress.toml
 ```
 
 The first `--ollama` (or `--ollama-init`) after an install downloads `magi-rs` (pinned at
-v0.27.2) into the plugin's `bin/`, checks its sha256 against `skills/magi/magi-rs.pin.json`,
+v0.28.0) into the plugin's `bin/`, checks its sha256 against `skills/magi/magi-rs.pin.json`,
 and only then runs it. Every later run verifies the digest and `--version` again before executing. When
 the binary cannot be obtained or does not verify, the run stops with one `[FATAL]` line and
 nothing is executed. There is no fallback to another architecture or to an unverified copy.
@@ -117,7 +120,46 @@ If the false-positive gate cannot use `clef:cloud`, `magi-rs` reports it in the
 fields as `magi-rs` sent them. Since `magi-rs` 0.26.0, a daemon that refuses `clef:cloud`
 with HTTP 401 or 403 (no `ollama signin`) no longer stops the gate: `magi-rs` leaves that model
 out for the rest of the review and the next model in the chain judges. Section 2b says what the
-default `magi.toml` declares as fallbacks.
+default `magi.toml` declares as fallbacks. Since 0.28.0 the gate also stops asking a model after
+three server failures in a row (HTTP 5xx, a failed connection or a timed-out call) and lets the next
+model decide; the banner then prints `gate dropped: <model> (<n> server failures: <causes>)`, and the
+report keeps the list in `gate_dropped`. The next review asks that model again.
+
+**What earlier rounds settled (`--context`, `--suppress`, `magi-rs` 0.28.0).** A review round
+that ratified a decision or dismissed a false positive can hand that to the next round in two
+optional files:
+
+- `--context <file>`: free Markdown, at most 8 192 bytes, sent to the mages with every batch.
+- `--suppress <file>`: TOML, one `[[suppress]]` table per finding to keep out of the main list
+  (at most 100). Each entry needs `file`, a non-empty `reason`, and at least one of `line`,
+  `lines = [first, last]`, `category` or `title` (a glob with `*` and `?`).
+
+```toml
+[[suppress]]
+file = "src/config.py"
+lines = [120, 150]
+title = "config change*"
+reason = "Ratified in round 12: deployments pin their own configuration."
+```
+
+The plugin passes both paths to `magi-rs` as given; they override `context_file` and
+`suppress_file` in `[code_review]` of `.magi/magi.toml` for that run, and `--ollama-init`
+writes both keys commented out. `magi-rs` checks the files itself: each must be a regular
+file inside the project, outside `.git/` and `.magi/`, and **not excluded by `.gitignore`**,
+so a rules file under an ignored directory is refused. A refused file ends the run with one
+`ERROR:` line (`review.error=rules_file`) before any model is called. Both files go through
+the same secret masking as the reviewed code, and one holding a private-key block is refused.
+
+A suppressed finding is never deleted: it leaves the main list before the gate and is listed
+in `magi_rs.code_review.suppressed` with its reason. The banner prints the files in use,
+`suppressed: N` and `unused suppressions: N` (an entry that matched nothing is usually a stale
+one). The mages are told about the suppressions but are not bound by them: when one reports a
+suppressed finding anyway, the banner names it, and when that mage did not approve it adds
+`verdict may rest on suppressed findings: <mage> (<verdict>)`. Verdicts and consensus are never
+recomputed. The banner also warns when a rules file is part of the change under review or has
+uncommitted changes, because whoever writes those files decides what the review sets aside.
+None of these notices makes a run `degraded`. `--context` and `--suppress` are refused
+anywhere but `code-review --ollama`.
 
 **Time.** `--timeout` keeps its default of 16820 s and is passed to `magi-rs` as the total
 for the review. If it is too small for the number of batches, `magi-rs` refuses it before
@@ -299,7 +341,7 @@ never from an argument. When `magi-rs` reports a missing key, the plugin's messa
 command; it cannot tell which `<NAME>` was missing.
 
 **What memory does in each mode.** `code-review --ollama` uses it: documentation, and earlier
-findings that git confirms, reach the mages as context. In `magi-rs` 0.25.0 to 0.27.2, `design` and
+findings that git confirms, reach the mages as context. In `magi-rs` 0.25.0 to 0.28.0, `design` and
 `analysis` open the database only to read the vault: they store and retrieve no memory, do
 not call the embedder and never report `without_memory` or `without_embedder`. The plugin
 passes the key in those modes only to open the vault, so read that as a documented limit of
@@ -376,7 +418,7 @@ derives each mage's per-attempt budget from. The default on this path is **16820
 Claude path's 900. That is the value `magi-rs` 0.21.0 publishes for a headless gate. It
 derives a per-mage ceiling of 2335 s, an operation budget of 1401 s per attempt and a
 700 s per-request clock, confirmed locally on 2026-09-29, again with 0.24.1 on
-2026-10-13, with 0.25.0 on 2026-11-18, with 0.26.0 on 2026-11-26, with 0.27.0 on 2026-12-06 and with 0.27.2 on 2026-12-08. Any explicit positive value is
+2026-10-13, with 0.25.0 on 2026-11-18, with 0.26.0 on 2026-11-26, with 0.27.0 on 2026-12-06, with 0.27.2 on 2026-12-08 and with 0.28.0 on 2026-12-14. Any explicit positive value is
 honoured. Below 16820 a warning goes to stderr, because a lower wall timeout also cuts the
 reasoning budget of every seat, and the symptom (mages that stop completing) does not look
 like a timeout setting.

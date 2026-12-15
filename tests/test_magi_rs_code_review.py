@@ -1,6 +1,6 @@
 # Author: Julian Bolivar
-# Version: 8.0.2
-# Date: 2026-11-26
+# Version: 8.2.0
+# Date: 2026-12-14
 """Tests for MagiRsCodeReview, the executor of one ``magi-rs code-review`` (MS2 Task 3).
 
 Every child process is faked: nothing here launches a binary or reaches the network.
@@ -46,6 +46,60 @@ def test_the_argv_maps_the_target_and_never_passes_no_memory_or_the_key():
         "16820",
     ]
     assert "--no-memory" not in argv and _KEY.reveal() not in " ".join(argv)
+
+
+def test_the_argv_forwards_the_rules_files_right_after_the_target():
+    # v8.2.0: magi-rs 0.28.0 --context/--suppress, passed verbatim (magi-rs checks the paths).
+    argv = build_review_argv(
+        "/bin/magi-rs",
+        "/repo",
+        _TARGET,
+        16820,
+        context_file="docs/round.md",
+        suppress_file="review/suppress.toml",
+    )
+    assert argv[2:10] == [
+        "--base",
+        "main",
+        "--head",
+        "HEAD",
+        "--context",
+        "docs/round.md",
+        "--suppress",
+        "review/suppress.toml",
+    ]
+    assert argv[10:] == [
+        "--output-format",
+        "json",
+        "--structured-verdicts",
+        "-w",
+        "/repo",
+        "--timeout",
+        "16820",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("context_file", "suppress_file", "expected"),
+    [
+        ("ctx.md", None, ["--context", "ctx.md"]),
+        (None, "s.toml", ["--suppress", "s.toml"]),
+    ],
+)
+def test_the_argv_forwards_only_the_rules_file_that_was_given(
+    context_file, suppress_file, expected
+):
+    argv = build_review_argv(
+        "/bin/magi-rs",
+        "/repo",
+        _TARGET,
+        16820,
+        context_file=context_file,
+        suppress_file=suppress_file,
+    )
+    assert argv[6:8] == expected
+    assert ("--context" in argv) is (context_file is not None)
+    assert ("--suppress" in argv) is (suppress_file is not None)
 
 
 def _review(monkeypatch, tmp_path, process, timeout=1):
