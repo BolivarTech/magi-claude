@@ -5944,6 +5944,32 @@ def test_target_flags_without_ollama_are_refused(capsys, flag):
     assert "unrecognized arguments" not in capsys.readouterr().err
 
 
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["code-review", "x.md", "--context", "ctx.md"],
+        ["code-review", "x.md", "--suppress", "s.toml"],
+        ["analysis", "x.md", "--ollama", "--context", "ctx.md"],
+        ["design", "x.md", "--ollama", "--suppress", "s.toml"],
+    ],
+)
+def test_rules_files_outside_code_review_ollama_are_refused(capsys, argv):
+    # v8.2.0: --context/--suppress reach only the native review, like the target flags.
+    with pytest.raises(SystemExit) as raised:
+        run_magi.parse_args(argv)
+    assert raised.value.code == 2
+    err = capsys.readouterr().err
+    assert "apply only to code-review --ollama" in err
+    assert "unrecognized arguments" not in err
+
+
+def test_code_review_ollama_accepts_both_rules_files():
+    args = run_magi.parse_args(
+        ["code-review", "--ollama", "--context", "ctx.md", "--suppress", "s.toml"]
+    )
+    assert (args.context, args.suppress) == ("ctx.md", "s.toml")
+
+
 def test_code_review_ollama_needs_no_positional_input():
     args = run_magi.parse_args(["code-review", "--ollama"])
     assert args.input is None and args.ollama
@@ -6121,6 +6147,25 @@ def test_each_target_flag_reaches_the_child_argv(monkeypatch, tmp_path, flags):
     report = _run_main_with_fake_review(monkeypatch, tmp_path, ["code-review", "--ollama", *flags])
     argv = report["_argv_seen"]
     assert argv[1] == "code-review" and argv[2 : 2 + len(flags)] == flags
+
+
+def test_the_rules_files_reach_the_child_argv(monkeypatch, tmp_path):
+    # v8.2.0: parse_args -> executor -> build_review_argv, end to end.
+    report = _run_main_with_fake_review(
+        monkeypatch,
+        tmp_path,
+        ["code-review", "--ollama", "--commit", "abc", "--context", "c.md", "--suppress", "s.toml"],
+    )
+    argv = report["_argv_seen"]
+    assert argv[2:8] == ["--commit", "abc", "--context", "c.md", "--suppress", "s.toml"]
+
+
+def test_without_rules_files_the_child_argv_carries_neither_flag(monkeypatch, tmp_path):
+    report = _run_main_with_fake_review(
+        monkeypatch, tmp_path, ["code-review", "--ollama", "--commit", "abc"]
+    )
+    argv = report["_argv_seen"]
+    assert "--context" not in argv and "--suppress" not in argv
 
 
 def test_main_writes_the_review_block_and_prints_both_banners(monkeypatch, tmp_path, capsys):
@@ -6344,6 +6389,108 @@ def test_the_review_banner_counts_the_unlisted_skipped_and_masked():
     lines = format_review_banner(result)
     assert "|  skipped: 1 (+4 unlisted)" in lines
     assert "|  masked: 0 (+2 unlisted)" in lines
+
+
+_RULES_LABELS = (
+    "context file:",
+    "suppress file:",
+    "suppressed:",
+    "unused suppressions:",
+    "gate dropped:",
+    "suppressed findings",
+    "rules files",
+)
+
+
+def test_a_review_without_the_0_28_keys_adds_no_banner_line():
+    # The 0.25.0 capture has none of the 0.28.0 keys: the banner stays as it was.
+    result = CodeReviewResult.from_json(open(_CR_FIXTURE, encoding="utf-8").read())
+    lines = " | ".join(format_review_banner(result))
+    assert not any(label in lines for label in _RULES_LABELS)
+
+
+def test_a_review_with_the_0_28_keys_at_their_defaults_adds_no_banner_line():
+    # magi-rs 0.28.0 without rules files: [] / null / {} for every new key.
+    result = CodeReviewResult.from_json(
+        _cr_payload(
+            gate_dropped=[],
+            context_file=None,
+            suppress_file=None,
+            suppressed=[],
+            suppressions_unused=[],
+            suppressed_reported_by={},
+            verdict_may_rest_on_suppressed=[],
+            rules_files_in_change=[],
+            rules_files_uncommitted=[],
+        ).decode("utf-8")
+    )
+    lines = " | ".join(format_review_banner(result))
+    assert not any(label in lines for label in _RULES_LABELS)
+
+
+def test_the_review_banner_shows_the_rules_files_and_what_they_did():
+    suppressed = {
+        "file": "src/a.py",
+        "line": 10,
+        "severity": "warning",
+        "titles": ["t"],
+        "categories": ["logic-error"],
+        "reason": "ratified",
+        "entry": 1,
+        "suppress_file": "review/suppress.toml",
+        "reported_by": ["caspar"],
+    }
+    result = CodeReviewResult.from_json(
+        _cr_payload(
+            gate_dropped=[{"model": "clef-flash", "causes": ["http_5xx", "timeout", "http_5xx"]}],
+            context_file="docs/round.md",
+            suppress_file="review/suppress.toml",
+            suppressed=[suppressed, dict(suppressed, line=20)],
+            suppressions_unused=[
+                {"entry": 2, "file": "src/b.py", "suppress_file": "review/suppress.toml"}
+            ],
+            suppressed_reported_by={"caspar": 2},
+            verdict_may_rest_on_suppressed=[
+                {"mage": "caspar", "verdict": "reject", "entries": [0, 1]}
+            ],
+            rules_files_in_change=["review/suppress.toml"],
+            rules_files_uncommitted=["docs/round.md", "review/suppress.toml"],
+        ).decode("utf-8")
+    )
+    lines = format_review_banner(result)
+    for expected in (
+        "|  gate dropped: clef-flash (3 server failures: http_5xx, timeout, http_5xx)",
+        "|  context file: docs/round.md",
+        "|  suppress file: review/suppress.toml",
+        "|  suppressed: 2",
+        "|  unused suppressions: 1",
+        "|  caspar reported 2 suppressed findings despite the suppression list",
+        "|  verdict may rest on suppressed findings: caspar (reject)",
+        "|  rules files in the change: review/suppress.toml",
+        "|  rules files uncommitted: docs/round.md, review/suppress.toml",
+    ):
+        assert expected in lines
+
+
+def test_a_suppress_file_with_nothing_suppressed_still_shows_both_counts():
+    result = CodeReviewResult.from_json(
+        _cr_payload(suppress_file="s.toml", suppressed=[], suppressions_unused=[]).decode("utf-8")
+    )
+    lines = format_review_banner(result)
+    assert "|  suppressed: 0" in lines and "|  unused suppressions: 0" in lines
+
+
+def test_a_line_break_in_a_reported_name_cannot_open_a_banner_line():
+    result = CodeReviewResult.from_json(
+        _cr_payload(
+            gate_dropped=[{"model": "evil\n|  forged: yes", "causes": ["timeout"]}],
+            rules_files_uncommitted=["a\nb.md"],
+        ).decode("utf-8")
+    )
+    lines = format_review_banner(result)
+    assert all("\n" not in line for line in lines)
+    assert "|  gate dropped: evil | forged: yes (1 server failures: timeout)" in lines
+    assert "|  rules files uncommitted: a b.md" in lines
 
 
 def test_the_native_review_report_carries_a_null_guard(monkeypatch, tmp_path):
