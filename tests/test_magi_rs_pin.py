@@ -1,6 +1,6 @@
 # Author: Julian Bolivar
-# Version: 8.2.0
-# Date: 2026-12-14
+# Version: 8.2.2
+# Date: 2026-12-16
 """Tests for the read-only magi-rs release pin (MS2 Task 1)."""
 
 import json

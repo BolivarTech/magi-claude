@@ -1,6 +1,6 @@
 # Author: Julian Bolivar
-# Version: 8.2.0
-# Date: 2026-12-14
+# Version: 8.2.2
+# Date: 2026-12-16
 """Tests for run_magi.py — async Python orchestrator."""
 
 from __future__ import annotations
