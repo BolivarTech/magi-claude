@@ -1,6 +1,6 @@
 # Author: Julian Bolivar
-# Version: 8.2.0
-# Date: 2026-12-14
+# Version: 8.2.2
+# Date: 2026-12-16
 """Tests for run_magi.py — async Python orchestrator."""
 
 from __future__ import annotations
@@ -5294,6 +5294,20 @@ def test_the_no_enrich_help_says_it_applies_only_without_ollama(capsys):
         parse_args(["--help"])
     help_text = " ".join(capsys.readouterr().out.split())
     assert "no effect with code-review --ollama" in help_text
+
+
+def test_the_context_help_states_the_magi_rs_0_28_1_path_rules(capsys):
+    """magi-rs 0.28.1 accepts a rules file .gitignore excludes; only .git/.magi stay refused.
+
+    The 0.28.0 help told users to keep the file out of .gitignore, which 0.28.1 no longer needs.
+    """
+    from run_magi import parse_args
+
+    with pytest.raises(SystemExit):
+        parse_args(["--help"])
+    help_text = " ".join(capsys.readouterr().out.split())
+    assert ".gitignore does not exclude" not in help_text
+    assert "outside .git/ and .magi/; a file .gitignore excludes is accepted" in help_text
 
 
 def _raise(exception):

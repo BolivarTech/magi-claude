@@ -1,6 +1,6 @@
 # Author: Julian Bolivar
-# Version: 8.2.0
-# Date: 2026-12-14
+# Version: 8.2.2
+# Date: 2026-12-16
 """Run ONE ``magi-rs code-review`` child and judge what it prints (REQ-14).
 
 The third implementer of :class:`TrioExecutor`. magi-rs batches the change,
@@ -119,8 +119,9 @@ def build_review_argv(
     Returns:
         The argv. Never ``--no-memory`` and never the key (it travels in the
         environment, REQ-10). magi-rs checks the rules files itself (inside the
-        workspace, not ignored, within its size limits) and refuses a bad one with
-        exit 2 before any model is called.
+        workspace, outside .git/ and .magi/, within its size limits; since 0.28.1 a
+        file .gitignore excludes is accepted) and refuses a bad one with exit 2
+        before any model is called.
     """
     rules: list[str] = []
     if context_file is not None:

@@ -9,6 +9,19 @@ Install and update through the marketplace: `/plugin marketplace add BolivarTech
 `/plugin install magi@bolivartech-plugins`, then `/plugin marketplace update` to pick up a new
 release.
 
+## [8.2.2] - 2026-12-16
+
+### Changed
+
+- The pinned `magi-rs` moves from 0.28.0 to 0.28.1. A rules file you name with `--context` or
+  `--suppress` (or `context_file` and `suppress_file` in `[code_review]`) now loads even when
+  `.gitignore` excludes it, so notes meant for one round no longer have to go under version
+  control. Such a file is listed under `rules files uncommitted` in the banner, like an untracked
+  one. A path inside `.git/` or `.magi/` is still refused. The `--context` help, the README,
+  `docs/ollama-backend.md` and the skill now say so; the skill can keep round notes in an
+  ignored directory. The `code_review` JSON keys are unchanged. An existing `.magi/` loads
+  unchanged.
+
 ## [8.2.1] - 2026-12-15
 
 ### Changed

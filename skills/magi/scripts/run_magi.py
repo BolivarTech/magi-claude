@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Author: Julian Bolivar
-# Version: 8.2.0
-# Date: 2026-12-14
+# Version: 8.2.2
+# Date: 2026-12-16
 """MAGI Orchestrator — async Python replacement for run_magi.sh.
 
 Launches Melchior, Balthasar, and Caspar in parallel using asyncio,
@@ -427,8 +427,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help=(
             "With code-review --ollama: a Markdown file of round context (ratified decisions, "
             "known false positives) sent to the mages with every batch; overrides "
-            "[code_review].context_file. Must be a file inside the project that .gitignore "
-            "does not exclude."
+            "[code_review].context_file. Must be a file inside the project, outside .git/ and "
+            ".magi/; a file .gitignore excludes is accepted."
         ),
     )
     parser.add_argument(

@@ -61,13 +61,17 @@ exited 0. The procedure, the limits of the key's protection, what `design` and `
 do with memory, and where your data goes are in
 [`docs/ollama-backend.md`](docs/ollama-backend.md).
 
+**New in v8.2.2: `magi-rs` 0.28.1.** A rules file that git ignores now loads, so round notes can
+stay out of version control. It shows up under `rules files uncommitted` in the banner.
+
 **New in v8.2.0: `magi-rs` 0.28.0, and reviews that remember what earlier rounds settled.**
 `code-review --ollama` takes two new optional files. `--context <file>` is free Markdown with the
 decisions you ratified and the false positives you dismissed; it goes to the mages with every
 batch. `--suppress <file>` is a TOML list of findings to keep out of the main list. Suppressed
 findings are still reported, apart, with their reason, and the banner says when a mage reports
 one anyway or when a rules file belongs to the change under review. Both files must be inside the
-project and not ignored by git. The false-positive gate also stops asking a model after three
+project, outside `.git/` and `.magi/`; since v8.2.2 (`magi-rs` 0.28.1) a file git ignores is
+accepted too. The false-positive gate also stops asking a model after three
 server failures in a row. Details in [`docs/ollama-backend.md`](docs/ollama-backend.md), section 1a.
 
 **New in v8.1.1: `magi-rs` 0.27.2.** This update closes two `serde_json` advisories
