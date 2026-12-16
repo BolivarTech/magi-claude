@@ -420,7 +420,9 @@ derives each mage's per-attempt budget from. The default on this path is **16820
 Claude path's 900. That is the value `magi-rs` 0.21.0 publishes for a headless gate. It
 derives a per-mage ceiling of 2335 s, an operation budget of 1401 s per attempt and a
 700 s per-request clock, confirmed locally on 2026-09-29, again with 0.24.1 on
-2026-10-13, with 0.25.0 on 2026-11-18, with 0.26.0 on 2026-11-26, with 0.27.0 on 2026-12-06, with 0.27.2 on 2026-12-08, with 0.28.0 on 2026-12-14 and with 0.28.1 on 2026-12-16. Any explicit positive value is
+2026-10-13, with 0.25.0 on 2026-11-18, with 0.26.0 on 2026-11-26, with 0.27.0 on
+2026-12-06, with 0.27.2 on 2026-12-08, with 0.28.0 on 2026-12-14 and with 0.28.1 on
+2026-12-16. Any explicit positive value is
 honoured. Below 16820 a warning goes to stderr, because a lower wall timeout also cuts the
 reasoning budget of every seat, and the symptom (mages that stop completing) does not look
 like a timeout setting.
