@@ -427,8 +427,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help=(
             "With code-review --ollama: a Markdown file of round context (ratified decisions, "
             "known false positives) sent to the mages with every batch; overrides "
-            "[code_review].context_file. Must be a file inside the project that .gitignore "
-            "does not exclude."
+            "[code_review].context_file. Must be a file inside the project, outside .git/ and "
+            ".magi/; a file .gitignore excludes is accepted."
         ),
     )
     parser.add_argument(
