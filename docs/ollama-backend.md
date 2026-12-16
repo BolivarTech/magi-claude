@@ -34,12 +34,12 @@ python skills/magi/scripts/run_magi.py design <file_or_text> --ollama --timeout 
 python skills/magi/scripts/run_magi.py code-review --ollama
 python skills/magi/scripts/run_magi.py code-review --ollama --commit <rev>
 
-# code-review can carry what earlier rounds settled (magi-rs 0.28.0)
+# code-review can carry what earlier rounds settled (magi-rs 0.28.0; ignored files accepted since 0.28.1)
 python skills/magi/scripts/run_magi.py code-review --ollama --context review/round.md --suppress review/suppress.toml
 ```
 
 The first `--ollama` (or `--ollama-init`) after an install downloads `magi-rs` (pinned at
-v0.28.0) into the plugin's `bin/`, checks its sha256 against `skills/magi/magi-rs.pin.json`,
+v0.28.1) into the plugin's `bin/`, checks its sha256 against `skills/magi/magi-rs.pin.json`,
 and only then runs it. Every later run verifies the digest and `--version` again before executing. When
 the binary cannot be obtained or does not verify, the run stops with one `[FATAL]` line and
 nothing is executed. There is no fallback to another architecture or to an unverified copy.
@@ -145,8 +145,9 @@ reason = "Ratified in round 12: deployments pin their own configuration."
 The plugin passes both paths to `magi-rs` as given; they override `context_file` and
 `suppress_file` in `[code_review]` of `.magi/magi.toml` for that run, and `--ollama-init`
 writes both keys commented out. `magi-rs` checks the files itself: each must be a regular
-file inside the project, outside `.git/` and `.magi/`, and **not excluded by `.gitignore`**,
-so a rules file under an ignored directory is refused. A refused file ends the run with one
+file inside the project and outside `.git/` and `.magi/`. Since `magi-rs` 0.28.1 a file
+`.gitignore` excludes is accepted, so notes meant for one round need not go under version
+control (0.28.0 refused them). A refused file ends the run with one
 `ERROR:` line (`review.error=rules_file`) before any model is called. Both files go through
 the same secret masking as the reviewed code, and one holding a private-key block is refused.
 
@@ -156,8 +157,9 @@ in `magi_rs.code_review.suppressed` with its reason. The banner prints the files
 one). The mages are told about the suppressions but are not bound by them: when one reports a
 suppressed finding anyway, the banner names it, and when that mage did not approve it adds
 `verdict may rest on suppressed findings: <mage> (<verdict>)`. Verdicts and consensus are never
-recomputed. The banner also warns when a rules file is part of the change under review or has
-uncommitted changes, because whoever writes those files decides what the review sets aside.
+recomputed. The banner also warns when a rules file is part of the change under review, or
+when it has uncommitted changes or is untracked or ignored (`rules files uncommitted`),
+because whoever writes those files decides what the review sets aside.
 None of these notices makes a run `degraded`. `--context` and `--suppress` are refused
 anywhere but `code-review --ollama`.
 
@@ -341,7 +343,7 @@ never from an argument. When `magi-rs` reports a missing key, the plugin's messa
 command; it cannot tell which `<NAME>` was missing.
 
 **What memory does in each mode.** `code-review --ollama` uses it: documentation, and earlier
-findings that git confirms, reach the mages as context. In `magi-rs` 0.25.0 to 0.28.0, `design` and
+findings that git confirms, reach the mages as context. In `magi-rs` 0.25.0 to 0.28.1, `design` and
 `analysis` open the database only to read the vault: they store and retrieve no memory, do
 not call the embedder and never report `without_memory` or `without_embedder`. The plugin
 passes the key in those modes only to open the vault, so read that as a documented limit of
@@ -418,7 +420,7 @@ derives each mage's per-attempt budget from. The default on this path is **16820
 Claude path's 900. That is the value `magi-rs` 0.21.0 publishes for a headless gate. It
 derives a per-mage ceiling of 2335 s, an operation budget of 1401 s per attempt and a
 700 s per-request clock, confirmed locally on 2026-09-29, again with 0.24.1 on
-2026-10-13, with 0.25.0 on 2026-11-18, with 0.26.0 on 2026-11-26, with 0.27.0 on 2026-12-06, with 0.27.2 on 2026-12-08 and with 0.28.0 on 2026-12-14. Any explicit positive value is
+2026-10-13, with 0.25.0 on 2026-11-18, with 0.26.0 on 2026-11-26, with 0.27.0 on 2026-12-06, with 0.27.2 on 2026-12-08, with 0.28.0 on 2026-12-14 and with 0.28.1 on 2026-12-16. Any explicit positive value is
 honoured. Below 16820 a warning goes to stderr, because a lower wall timeout also cuts the
 reasoning budget of every seat, and the symptom (mages that stop completing) does not look
 like a timeout setting.

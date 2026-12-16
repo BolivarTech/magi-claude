@@ -95,8 +95,9 @@ declared in the project's `.magi/magi.toml`, one model per mage:
   checked against the code and ruled a false positive or already settled. Stop using them only
   when the user explicitly says so. A suppression always carries its reason, and is never a way
   to make a review pass: a finding nobody has verified, or one that is valid and still open,
-  stays in the main list. magi-rs refuses a rules file that `.gitignore` covers, so keep both
-  files untracked but not ignored. Tell the user which files you passed, and relay the
+  stays in the main list. Since magi-rs 0.28.1 a rules file `.gitignore` excludes is accepted,
+  so round notes can live in an ignored directory; a path inside `.git/` or `.magi/` is still
+  refused. Tell the user which files you passed, and relay the
   banner's `suppressed`, `unused suppressions`, `verdict may rest on suppressed findings` and
   `rules files ...` lines verbatim.
 - Run `python skills/magi/scripts/run_magi.py --ollama-init` once per project, from
